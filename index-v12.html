@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Отгадай или Желание — Максим и Вика</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Montserrat & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+    
+
+    <!-- МОДАЛЬНОЕ ОКНО: Игроки -->
+    <div id="modal-players" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+        <div class="glass-card rounded-3xl p-6 sm:p-8 max-w-md w-full text-center animate-pop-in border border-white/15">
+            <span class="text-xs uppercase tracking-[0.2em] text-rose-300 font-bold block mb-2">Настройки</span>
+            <h3 class="font-display text-2xl font-extrabold text-white mb-5">Игроки</h3>
+
+            <div class="space-y-4 text-left mb-6">
+                <div>
+                    <label class="text-xs text-gray-300 block mb-1.5">Первый игрок (по умолчанию Вика)</label>
+                    <input
+                        id="player-name-vika"
+                        type="text"
+                        maxlength="24"
+                        class="w-full glass-inner rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-rose-400/60"
+                    />
+                </div>
+                <div>
+                    <label class="text-xs text-gray-300 block mb-1.5">Второй игрок (по умолчанию Максим)</label>
+                    <input
+                        id="player-name-maxim"
+                        type="text"
+                        maxlength="24"
+                        class="w-full glass-inner rounded-xl px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-violet-400/60"
+                    />
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <button
+                    type="button"
+                    onclick="closePlayersModal()"
+                    class="btn-press py-3.5 rounded-2xl glass-inner border border-white/15 text-gray-200 font-display font-bold text-sm"
+                >
+                    Отмена
+                </button>
+                <button
+                    type="button"
+                    onclick="savePlayersNames()"
+                    class="btn-press py-3.5 rounded-2xl bg-gradient-to-r from-rose-500 to-violet-600 text-white font-display font-bold text-sm shadow-lg"
+                >
+                    Сохранить
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: Комната -->
+    <div id="modal-room" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+        <div class="glass-card rounded-3xl p-6 sm:p-8 max-w-md w-full text-center animate-pop-in border border-cyan-400/25">
+            <span class="text-xs uppercase tracking-[0.2em] text-cyan-300 font-bold block mb-2">Мультиплеер</span>
+            <h3 class="font-display text-2xl font-extrabold text-white mb-2">Комната</h3>
+            <p class="text-xs sm:text-sm text-gray-300/85 mb-5">
+                Введите код комнаты, чтобы создать её или подключиться по локальной сети.
+            </p>
+
+            <div class="space-y-4 text-left mb-6">
+                <div>
+                    <label class="text-xs text-gray-300 block mb-1.5">Код комнаты</label>
+                    <input
+                        id="room-code-input"
+                        type="text"
+                        maxlength="12"
+                        placeholder="Например: LOVE26"
+                        class="w-full glass-inner rounded-xl px-4 py-3 text-white uppercase font-display font-bold tracking-wider focus:outline-none focus:ring-2 focus:ring-cyan-400/60"
+                    />
+                </div>
+                <div>
+                    <label class="text-xs text-gray-300 block mb-1.5">Ваша роль</label>
+                    <select
+                        id="room-role-select"
+                        class="w-full glass-inner rounded-xl px-4 py-3 text-white font-semibold focus:outline-none focus:ring-2 focus:ring-cyan-400/60"
+                    >
+                        <option value="vika" id="room-role-option-vika">Вика</option>
+                        <option value="maxim" id="room-role-option-maxim">Максим</option>
+                    </select>
+                </div>
+                <p id="room-error" class="text-rose-400 text-xs hidden">Введите код комнаты.</p>
+                <p id="room-status-note" class="text-cyan-200/90 text-xs hidden"></p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <button
+                    type="button"
+                    onclick="closeRoomModal()"
+                    class="btn-press py-3.5 rounded-2xl glass-inner border border-white/15 text-gray-200 font-display font-bold text-sm"
+                >
+                    Закрыть
+                </button>
+                <button
+                    type="button"
+                    onclick="createRoomWithCode()"
+                    class="btn-press py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-indigo-600 text-white font-display font-bold text-sm shadow-lg"
+                >
+                    Создать комнату
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Montserrat', 'sans-serif'],
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 6s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 8s ease-in-out infinite',
+                        'fade-in': 'fadeIn 0.4s ease-out forwards',
+                        'pop-in': 'popIn 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px) scale(1)' },
+                            '50%': { transform: 'translateY(-18px) scale(1.03)' },
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        popIn: {
+                            '0%': { opacity: '0', transform: 'scale(0.92)' },
+                            '100%': { opacity: '1', transform: 'scale(1)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Глубокий романтично-вечерний фон и стеклянные карточки */
+        body {
+            background: radial-gradient(circle at 15% 15%, #2a113b 0%, #120c24 45%, #090814 100%);
+            min-height: 100vh;
+            color: #f3f4f6;
+            overflow-x: hidden;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.055);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+
+        .glass-inner {
+            background: rgba(15, 12, 30, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .glow-rose {
+            box-shadow: 0 0 25px rgba(244, 63, 94, 0.35);
+        }
+
+        .glow-emerald {
+            box-shadow: 0 0 25px rgba(16, 185, 129, 0.35);
+        }
+
+        .glow-violet {
+            box-shadow: 0 0 30px rgba(139, 92, 246, 0.3);
+        }
+
+        .btn-press:active {
+            transform: scale(0.97);
+        }
+
+        /* Кастомный скроллбар */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.18);
+            border-radius: 9999px;
+        }
+        
+        /* Анимация конфетти */
+        .confetti-piece {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            top: -20px;
+            z-index: 60;
+            pointer-events: none;
+            animation: confettiFall linear forwards;
+        }
+        @keyframes confettiFall {
+            to {
+                transform: translateY(105vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        .wheel-pointer {
+            width: 0;
+            height: 0;
+            border-left: 14px solid transparent;
+            border-right: 14px solid transparent;
+            border-top: 26px solid #fbbf24;
+            filter: drop-shadow(0 4px 10px rgba(251, 191, 36, 0.55));
+        }
+
+        .coin-flip {
+            animation: coinSpin 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes coinSpin {
+            0% { transform: rotateY(0deg) scale(1); }
+            50% { transform: rotateY(720deg) scale(1.22); }
+            100% { transform: rotateY(1080deg) scale(1); }
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4 sm:p-6 relative selection:bg-rose-500/40 selection:text-white">
+
+    <!-- Декоративные неоновые пятна на фоне -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none z-0">
+        <div class="absolute -top-24 -left-24 w-72 h-72 sm:w-96 sm:h-96 rounded-full bg-rose-600/20 blur-[110px] animate-float"></div>
+        <div class="absolute bottom-0 right-0 w-80 h-80 sm:w-[28rem] sm:h-[28rem] rounded-full bg-violet-600/25 blur-[120px] animate-pulse-slow"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 rounded-full bg-indigo-500/10 blur-[100px]"></div>
+    </div>
+
+    <!-- Основной контейнер приложения -->
+    <main class="relative z-10 w-full max-w-2xl mx-auto">
+
+        <!-- Заголовок (всегда аккуратно наверху) -->
+        <header class="text-center mb-6 sm:mb-8">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs sm:text-sm text-rose-200/90 font-medium mb-3 backdrop-blur-md">
+                <span class="w-2 h-2 rounded-full bg-rose-400 animate-pulse"></span>
+                Максим &amp; Вика
+            </div>
+            <h1 class="font-display text-3xl sm:text-4xl font-extrabold tracking-tight bg-gradient-to-r from-rose-300 via-fuchsia-200 to-violet-300 bg-clip-text text-transparent drop-shadow-sm">
+                Отгадай или Желание
+            </h1>
+        </header>
+
+        <!-- ГЛАВНЫЙ ЭКРАН -->
+        <section id="screen-home" class="glass-card rounded-3xl p-7 sm:p-10 text-center animate-fade-in">
+            <div class="flex flex-col items-center">
+                <div class="w-20 h-20 rounded-3xl bg-gradient-to-br from-rose-500/30 via-fuchsia-500/25 to-violet-500/30 border border-rose-300/30 flex items-center justify-center mb-6 shadow-lg glow-violet">
+                    <svg class="w-10 h-10 text-rose-200" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+                    </svg>
+                </div>
+
+                <span class="text-xs uppercase tracking-[0.22em] text-rose-300/90 font-semibold mb-2">
+                    Вечер для двоих
+                </span>
+                <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white mb-3">
+                    Готовы сыграть?
+                </h2>
+                <p class="text-sm sm:text-base text-gray-300/85 max-w-md mb-7 leading-relaxed">
+                    Загадывайте слова друг другу, проверяйте близость догадок, отвечайте на вопросы, выполняйте задания и челленджи в Brawl Stars.
+                </p>
+
+                <div class="grid grid-cols-3 gap-2.5 sm:gap-3 w-full max-w-md mb-8 text-xs">
+                    <div class="glass-inner rounded-2xl p-3 border border-white/10">
+                        <div class="font-display font-bold text-rose-200 text-sm mb-0.5">9 уровней</div>
+                        <div class="text-gray-400">Вопросы и слова</div>
+                    </div>
+                    <div class="glass-inner rounded-2xl p-3 border border-white/10">
+                        <div class="font-display font-bold text-fuchsia-200 text-sm mb-0.5">Brawl Stars</div>
+                        <div class="text-gray-400">20 челленджей</div>
+                    </div>
+                    <div class="glass-inner rounded-2xl p-3 border border-white/10">
+                        <div class="font-display font-bold text-amber-200 text-sm mb-0.5">Желание</div>
+                        <div class="text-gray-400">Победителю</div>
+                    </div>
+                </div>
+
+                <div class="w-full max-w-sm space-y-3">
+                    <button
+                        onclick="startGameFromHome()"
+                        class="w-full btn-press py-4 sm:py-5 rounded-2xl bg-gradient-to-r from-rose-500 via-fuchsia-600 to-violet-600 hover:from-rose-400 hover:via-fuchsia-500 hover:to-violet-500 text-white font-display font-bold text-lg shadow-lg glow-rose transition"
+                    >
+                        Начать игру
+                    </button>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button
+                            type="button"
+                            onclick="openPlayersModal()"
+                            class="btn-press py-3.5 px-4 rounded-2xl glass-inner hover:bg-white/10 border border-white/15 text-white font-display font-bold text-sm sm:text-base transition"
+                        >
+                            Игроки
+                        </button>
+                        <button
+                            type="button"
+                            onclick="openRoomModal()"
+                            class="btn-press py-3.5 px-4 rounded-2xl glass-inner hover:bg-white/10 border border-cyan-400/35 text-cyan-200 font-display font-bold text-sm sm:text-base transition"
+                        >
+                            Комната
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ЭКРАН 1: Максим загадывает слово Вике -->
+        <section id="screen-setup-maxim" class="glass-card rounded-3xl p-6 sm:p-8 hidden">
+            <div class="flex flex-col items-center text-center">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-violet-500/30 to-indigo-500/30 border border-violet-400/30 flex items-center justify-center mb-5 shadow-lg">
+                    <svg class="w-8 h-8 text-violet-200" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+                    </svg>
+                </div>
+                <span class="text-xs uppercase tracking-widest text-violet-300/80 font-semibold mb-1">Шаг 1 из 2</span>
+                <h2 class="font-display text-xl sm:text-2xl font-bold text-white mb-2">Максим, загадай слово для Вики</h2>
+                <p class="text-sm text-gray-300/80 mb-6 max-w-md">
+                    Вика пока не смотрит на экран. Введи одно слово (существительное в именительном падеже), которое она будет отгадывать.
+                </p>
+
+                <div class="w-full max-w-sm relative mb-6">
+                    <input
+                        id="input-word-maxim"
+                        type="password"
+                        autocomplete="off"
+                        placeholder="Например: поцелуй, море, кофе..."
+                        class="w-full glass-inner rounded-2xl pl-5 pr-12 py-4 text-white placeholder-gray-400/60 focus:outline-none focus:ring-2 focus:ring-violet-400/60 transition text-base sm:text-lg"
+                    />
+                    <button
+                        type="button"
+                        onclick="togglePasswordVisibility('input-word-maxim', 'eye-maxim')"
+                        class="absolute right-3.5 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-white transition"
+                        title="Показать/скрыть слово"
+                    >
+                        <svg id="eye-maxim" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                    </button>
+                </div>
+
+                <p id="error-maxim" class="text-rose-400 text-sm mb-4 hidden">Пожалуйста, введи слово, чтобы продолжить.</p>
+
+                <button
+                    onclick="submitMaximWord()"
+                    class="w-full max-w-sm btn-press py-4 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white font-display font-bold text-base sm:text-lg shadow-lg glow-violet transition"
+                >
+                    Далее
+                </button>
+            </div>
+        </section>
+
+        <!-- ЭКРАН 2: Вика загадывает слово Максиму -->
+        <section id="screen-setup-vika" class="glass-card rounded-3xl p-6 sm:p-8 hidden">
+            <div class="flex flex-col items-center text-center">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-rose-500/30 to-pink-500/30 border border-rose-400/30 flex items-center justify-center mb-5 shadow-lg">
+                    <svg class="w-8 h-8 text-rose-200" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+                    </svg>
+                </div>
+                <span class="text-xs uppercase tracking-widest text-rose-300/80 font-semibold mb-1">Шаг 2 из 2</span>
+                <h2 class="font-display text-xl sm:text-2xl font-bold text-white mb-2">Вика, загадай слово для Максима</h2>
+                <p class="text-sm text-gray-300/80 mb-6 max-w-md">
+                    Теперь очередь Максима отвернуться. Загадай слово, которое он должен будет отгадать.
+                </p>
+
+                <div class="w-full max-w-sm relative mb-6">
+                    <input
+                        id="input-word-vika"
+                        type="password"
+                        autocomplete="off"
+                        placeholder="Например: рассвет, музыка, шоколад..."
+                        class="w-full glass-inner rounded-2xl pl-5 pr-12 py-4 text-white placeholder-gray-400/60 focus:outline-none focus:ring-2 focus:ring-rose-400/60 transition text-base sm:text-lg"
+                    />
+                    <button
+                        type="button"
+                        onclick="togglePasswordVisibility('input-word-vika', 'eye-vika')"
+                        class="absolute right-3.5 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-white transition"
+                        title="Показать/скрыть слово"
+                    >
+                        <svg id="eye-vika" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                    </button>
+                </div>
+
+                <p id="error-vika" class="text-rose-400 text-sm mb-4 hidden">Пожалуйста, введи слово, чтобы начать игру.</p>
+
+                <button
+                    onclick="submitVikaWord()"
+                    class="w-full max-w-sm btn-press py-4 rounded-2xl bg-gradient-to-r from-rose-500 to-fuchsia-600 hover:from-rose-400 hover:to-fuchsia-500 text-white font-display font-bold text-base sm:text-lg shadow-lg glow-rose transition"
+                >
+                    Начать игру
+                </button>
+            </div>
+        </section>
+
+        <!-- ЭКРАН 3: Основной игровой экран -->
+        <section id="screen-game" class="hidden space-y-5 animate-fade-in">
+            
+            <!-- Карточка текущего хода -->
+            <div class="glass-card rounded-3xl p-6 sm:p-8 text-center">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 border border-white/10 text-xs font-medium text-gray-200 mb-4" id="turn-badge">
+                    Ход Вики
+                </div>
+
+                <!-- Дательный падеж строго по запросу: "Вике ответили" / "Ответь Вике" и "Максиму ответь" -->
+                <h2 id="turn-title" class="font-display text-2xl sm:text-3xl font-extrabold text-white mb-2">
+                    Ответь Вике
+                </h2>
+                <p id="turn-subtitle" class="text-sm sm:text-base text-gray-300/80 mb-7">
+                    Нажмите «Да» или «Нет» в ответ на её устный вопрос о слове
+                </p>
+
+                <!-- Кнопки Да / Нет -->
+                <div id="yes-no-controls" class="grid grid-cols-2 gap-4 max-w-md mx-auto">
+                    <button
+                        onclick="handleYes()"
+                        class="btn-press py-4 sm:py-5 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-display font-bold text-lg sm:text-xl shadow-lg glow-emerald transition flex items-center justify-center gap-2"
+                    >
+                        <span>Да</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                        </svg>
+                    </button>
+
+                    <button
+                        onclick="handleNo()"
+                        class="btn-press py-4 sm:py-5 rounded-2xl bg-gradient-to-br from-rose-500 to-pink-600 hover:from-rose-400 hover:to-pink-500 text-white font-display font-bold text-lg sm:text-xl shadow-lg glow-rose transition flex items-center justify-center gap-2"
+                    >
+                        <span>Нет</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Блок ввода догадки (появляется при нажатии «Да») -->
+                <div id="guess-box" class="hidden max-w-md mx-auto mt-2 animate-pop-in">
+                    <div class="glass-inner rounded-2xl p-4 sm:p-5 border border-emerald-400/25">
+                        <p id="guess-prompt" class="text-sm text-emerald-200 font-medium mb-3">
+                            Вике ответили «Да»! Введите догадку о загаданном слове:
+                        </p>
+                        <div class="flex flex-col sm:flex-row gap-3">
+                            <input
+                                id="input-guess"
+                                type="text"
+                                autocomplete="off"
+                                placeholder="Ваша догадка..."
+                                class="flex-1 bg-black/30 border border-white/15 rounded-xl px-4 py-3 text-white placeholder-gray-400/70 focus:outline-none focus:ring-2 focus:ring-emerald-400/60 transition"
+                            />
+                            <button
+                                onclick="submitGuess()"
+                                class="btn-press px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-display font-bold transition shadow-lg"
+                            >
+                                Проверить
+                            </button>
+                        </div>
+                        <p id="error-guess" class="text-rose-400 text-xs mt-2 hidden">Введите слово для проверки.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Таблица попыток: 2 столбика (Вика и Максим), до 3 лучших слов -->
+            <div class="glass-card rounded-3xl p-5 sm:p-6">
+                <div class="flex items-center justify-between mb-4 px-1">
+                    <h3 class="font-display text-sm sm:text-base font-bold text-gray-200 uppercase tracking-wider">
+                        Топ попыток
+                    </h3>
+                    <span class="text-xs text-gray-400">Цель: 90%+</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Столбик Вики -->
+                    <div class="glass-inner rounded-2xl p-4">
+                        <div class="flex items-center justify-between mb-3 pb-2 border-b border-white/10">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>
+                                <span class="font-display font-bold text-rose-200">Вика</span>
+                            </div>
+                            <span id="best-pct-vika" class="text-xs font-semibold text-gray-400">0%</span>
+                        </div>
+                        <div id="attempts-vika" class="space-y-2.5">
+                            <p class="text-xs text-gray-500 text-center py-4">Пока нет попыток</p>
+                        </div>
+                    </div>
+
+                    <!-- Столбик Максима -->
+                    <div class="glass-inner rounded-2xl p-4">
+                        <div class="flex items-center justify-between mb-3 pb-2 border-b border-white/10">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-violet-400"></span>
+                                <span class="font-display font-bold text-violet-200">Максим</span>
+                            </div>
+                            <span id="best-pct-maxim" class="text-xs font-semibold text-gray-400">0%</span>
+                        </div>
+                        <div id="attempts-maxim" class="space-y-2.5">
+                            <p class="text-xs text-gray-500 text-center py-4">Пока нет попыток</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- МОДАЛЬНОЕ ОКНО: Колесо фортуны (при ответе «Нет») -->
+    <div id="modal-wheel" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
+        <div class="glass-card rounded-3xl p-6 sm:p-8 max-w-lg w-full text-center animate-pop-in border border-white/15 my-auto">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-rose-500/20 border border-rose-400/35 text-xs font-bold uppercase tracking-wider text-rose-200 mb-4">
+                Ответ «Нет» • Колесо
+            </div>
+
+            <!-- Этап 1: Колесо из 4 секторов -->
+            <div id="wheel-stage">
+                <div class="relative flex flex-col items-center justify-center mb-6">
+                    <div class="wheel-pointer -mb-2 z-10"></div>
+                    <div class="relative w-64 h-64 sm:w-72 sm:h-72 rounded-full p-2 bg-white/10 border border-white/20 shadow-2xl">
+                        <canvas id="wheel-canvas" width="400" height="400" class="w-full h-full rounded-full transition-transform duration-[3200ms] ease-[cubic-bezier(0.15,0.85,0.2,1)]"></canvas>
+                        <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                            <div class="w-14 h-14 rounded-full bg-[#120c24] border-2 border-amber-300/80 flex items-center justify-center text-[11px] font-display font-extrabold text-amber-200 shadow-lg">
+                                БС/ИГРЫ
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <button
+                    id="btn-spin-wheel"
+                    onclick="spinWheel()"
+                    class="w-full btn-press py-4 rounded-2xl bg-gradient-to-r from-amber-500 via-rose-500 to-fuchsia-600 hover:brightness-110 text-white font-display font-bold text-base sm:text-lg shadow-lg transition"
+                >
+                    Крутить колесо
+                </button>
+            </div>
+
+            <!-- Этап 2: Подбрасывание монетки (для сектора 4 — Настольные игры) -->
+            <div id="coin-stage" class="hidden space-y-5">
+                <p class="text-xs uppercase tracking-widest text-amber-300 font-semibold">Сектор 4 • Настольные игры</p>
+                <h3 class="font-display text-xl sm:text-2xl font-bold text-white">Подбрасываем монетку...</h3>
+
+                <div class="flex justify-center py-2">
+                    <div id="coin-visual" class="w-28 h-28 rounded-full bg-gradient-to-br from-amber-300 via-yellow-500 to-amber-600 border-4 border-amber-100/80 shadow-2xl flex flex-col items-center justify-center text-[#1b1026]">
+                        <span id="coin-face" class="font-display font-extrabold text-lg">?</span>
+                        <span id="coin-sub" class="text-[10px] font-bold uppercase tracking-wider opacity-80">Монетка</span>
+                    </div>
+                </div>
+
+                <p id="coin-result-text" class="text-sm text-gray-200 min-h-[1.25rem]">Орёл — задания БС, решка — настольные игры</p>
+
+                <button
+                    id="btn-flip-coin"
+                    onclick="flipCoin()"
+                    class="w-full btn-press py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-[#160d22] font-display font-bold text-base shadow-lg transition"
+                >
+                    Подбросить монетку
+                </button>
+            </div>
+
+            <!-- Этап 3А: Решка — 3 настольные игры + тумблер победителя -->
+            <div id="board-games-stage" class="hidden space-y-5 text-left">
+                <div class="text-center">
+                    <span class="inline-flex items-center px-3 py-1 rounded-full bg-amber-400/20 border border-amber-300/40 text-xs font-bold text-amber-200 mb-2">
+                        Решка • Настольные игры
+                    </span>
+                    <h3 class="font-display text-xl font-bold text-white">Выберите игру</h3>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5">
+                    <button
+                        type="button"
+                        id="game-btn-cards"
+                        onclick="selectBoardGame('Карты')"
+                        class="board-game-btn btn-press glass-inner rounded-2xl py-4 px-2 text-center font-display font-bold text-sm text-white border border-white/15 hover:border-amber-300/60 transition"
+                    >
+                        🃏 Карты
+                    </button>
+                    <button
+                        type="button"
+                        id="game-btn-domino"
+                        onclick="selectBoardGame('Домино')"
+                        class="board-game-btn btn-press glass-inner rounded-2xl py-4 px-2 text-center font-display font-bold text-sm text-white border border-white/15 hover:border-amber-300/60 transition"
+                    >
+                        🁣 Домино
+                    </button>
+                    <button
+                        type="button"
+                        id="game-btn-chess"
+                        onclick="selectBoardGame('Шахматы')"
+                        class="board-game-btn btn-press glass-inner rounded-2xl py-4 px-2 text-center font-display font-bold text-sm text-white border border-white/15 hover:border-amber-300/60 transition"
+                    >
+                        ♟️ Шахматы
+                    </button>
+                </div>
+
+                <div class="glass-inner rounded-2xl p-4 border border-white/10">
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-sm font-medium text-gray-200">Победитель:</span>
+                        <div class="inline-flex rounded-xl bg-black/40 p-1 border border-white/10">
+                            <button
+                                type="button"
+                                id="winner-maxim"
+                                onclick="setBoardWinner('maxim')"
+                                class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-display font-bold transition bg-violet-600 text-white"
+                            >
+                                Максим
+                            </button>
+                            <button
+                                type="button"
+                                id="winner-vika"
+                                onclick="setBoardWinner('vika')"
+                                class="px-4 py-1.5 rounded-lg text-xs sm:text-sm font-display font-bold transition text-gray-300 hover:text-white"
+                            >
+                                Вика
+                            </button>
+                        </div>
+                    </div>
+                    <p id="board-summary" class="text-xs text-amber-200/90 mt-3 text-center">
+                        Игра не выбрана • Победитель: Максим
+                    </p>
+                </div>
+
+                <p id="board-error" class="text-rose-400 text-xs text-center hidden">Сначала выберите настольную игру (Карты, Домино или Шахматы).</p>
+
+                <button
+                    onclick="claimBoardReward()"
+                    class="w-full btn-press py-4 rounded-2xl bg-gradient-to-r from-amber-500 via-rose-500 to-violet-600 hover:brightness-110 text-white font-display font-bold text-base sm:text-lg shadow-lg transition"
+                >
+                    Получить награду
+                </button>
+            </div>
+
+            <!-- Этап 2Б: Сектор 5 — Заголовок + 2 кнопки «Рисовать» / «Изображать» -->
+            <div id="sector5-stage" class="hidden space-y-6">
+                <h3 class="font-display text-xl sm:text-2xl font-bold text-white leading-relaxed">
+                    Нужно выполнить действие, попутно озвучивая
+                </h3>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <button
+                        type="button"
+                        onclick="chooseSector5Mode('draw')"
+                        class="btn-press py-4 px-3 rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 hover:brightness-110 text-white font-display font-bold text-base shadow-lg transition"
+                    >
+                        🎨 Рисовать
+                    </button>
+                    <button
+                        type="button"
+                        onclick="chooseSector5Mode('act')"
+                        class="btn-press py-4 px-3 rounded-2xl bg-gradient-to-br from-fuchsia-500 to-rose-600 hover:brightness-110 text-white font-display font-bold text-base shadow-lg transition"
+                    >
+                        🎭 Изображать
+                    </button>
+                </div>
+            </div>
+
+            <!-- Этап 3Б: Карточка задания / вопроса по результату колеса или орла -->
+            <div id="result-card-stage" class="hidden space-y-5">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider" id="question-level-badge">
+                    Уровень 1
+                </div>
+
+                <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-rose-500/20 to-violet-500/20 border border-white/15 flex items-center justify-center">
+                    <svg class="w-7 h-7 text-rose-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+                    </svg>
+                </div>
+
+                <p id="question-for-label" class="text-xs text-gray-400 uppercase tracking-widest">Задание</p>
+                <h3 id="question-text" class="font-display text-lg sm:text-xl font-bold text-white leading-relaxed">
+                    Текст задания...
+                </h3>
+
+                <button
+                    onclick="closeWheelModal()"
+                    class="w-full btn-press py-4 rounded-2xl bg-gradient-to-r from-rose-500 to-violet-600 hover:from-rose-400 hover:to-violet-500 text-white font-display font-bold text-base sm:text-lg shadow-lg transition"
+                >
+                    Дальше
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ЭКРАН 4: Победа («Желание») -->
+    <div id="modal-win" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-lg">
+        <div class="glass-card rounded-3xl p-7 sm:p-10 max-w-lg w-full text-center animate-pop-in border border-rose-400/30 shadow-2xl">
+            <div class="w-20 h-20 mx-auto rounded-full bg-gradient-to-tr from-rose-500 via-fuchsia-500 to-amber-400 flex items-center justify-center mb-5 shadow-lg glow-rose">
+                <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 18.75h-9m9 0a3 3 0 013 3h-15a3 3 0 013-3m9 0v-3.375c0-.621-.503-1.125-1.125-1.125h-.871M7.5 18.75v-3.375c0-.621.504-1.125 1.125-1.125h.872m5.007 0H9.497m5.007 0a7.454 7.454 0 01-.982-3.172M9.497 14.25a7.454 7.454 0 00.981-3.172M5.25 4.236c-.982.143-1.954.317-2.916.52A6.003 6.003 0 007.73 9.728M5.25 4.236V4.5c0 2.108.966 3.99 2.48 5.228M5.25 4.236V2.721C7.456 2.41 9.71 2.25 12 2.25c2.291 0 4.545.16 6.75.47v1.516M7.73 9.728a6.726 6.726 0 002.748 1.35m8.272-6.842V4.5c0 2.108-.966 3.99-2.48 5.228m2.48-5.492a46.32 46.32 0 012.916.52 6.003 6.003 0 01-5.395 4.972m0 0a6.726 6.726 0 01-2.749 1.35m0 0a6.772 6.772 0 01-3.044 0" />
+                </svg>
+            </div>
+
+            <span class="text-xs uppercase tracking-[0.2em] text-amber-300 font-bold mb-2 block">Победа!</span>
+            <h2 id="win-title" class="font-display text-2xl sm:text-3xl font-extrabold text-white mb-3">
+                Поздравляем!
+            </h2>
+            <p id="win-word" class="text-base sm:text-lg text-rose-200 font-medium mb-4">
+                Загаданное слово отгадано!
+            </p>
+            <div class="glass-inner rounded-2xl p-4 mb-7 border border-amber-400/20">
+                <p id="win-desire" class="text-sm sm:text-base text-amber-100 font-semibold">
+                    Игрок может загадать желание сопернику!
+                </p>
+            </div>
+
+            <button
+                onclick="resetGame()"
+                class="w-full btn-press py-4 rounded-2xl bg-gradient-to-r from-amber-500 via-rose-500 to-fuchsia-600 hover:brightness-110 text-white font-display font-bold text-base sm:text-lg shadow-lg transition"
+            >
+                Сыграть ещё раз
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Состояние игры
+         */
+        const state = {
+            secretForVika: '',   // Слово, которое загадал Максим
+            secretForMaxim: '',  // Слово, которое загадала Вика
+            currentGuesser: 'vika', // 'vika' или 'maxim' (первой отгадывает Вика)
+            attempts: {
+                vika: [],  // { word, pct, isLast }
+                maxim: []
+            },
+            lastWord: {
+                vika: null,
+                maxim: null
+            },
+            usedQuestions: new Set()
+        };
+
+        /**
+         * Пул вопросов об отношениях — загружается из отдельного файла questions.json
+         */
+        let QUESTIONS = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 7: [], 8: [], 9: [] };
+        let questionsLoaded = false;
+
+        async function loadQuestions() {
+            try {
+                const response = await fetch('questions.json');
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const data = await response.json();
+                QUESTIONS = {
+                    1: Array.isArray(data['1']) ? data['1'] : [],
+                    2: Array.isArray(data['2']) ? data['2'] : [],
+                    3: Array.isArray(data['3']) ? data['3'] : [],
+                    4: Array.isArray(data['4']) ? data['4'] : [],
+                    5: Array.isArray(data['5']) ? data['5'] : [],
+                    6: Array.isArray(data['6']) ? data['6'] : [],
+                    7: Array.isArray(data['7']) ? data['7'] : [],
+                    8: Array.isArray(data['8']) ? data['8'] : [],
+                    9: Array.isArray(data['9']) ? data['9'] : []
+                };
+                questionsLoaded = true;
+            } catch (error) {
+                console.error('Не удалось загрузить questions.json:', error);
+            }
+        }
+
+        // Загружаем вопросы сразу при открытии страницы
+        loadQuestions();
+
+        /**
+         * Семантические категории для умной локальной оценки смысловой близости
+         */
+        const SEMANTIC_CATEGORIES = [
+            ['любовь', 'поцелуй', 'объятие', 'романтика', 'сердце', 'страсть', 'нежность', 'свидание', 'чувство', 'влюблённость', 'пара', 'семья', 'свадьба', 'кольцо', 'доверие', 'верность', 'улыбка', 'взгляд', 'прикосновение'],
+            ['кофе', 'чай', 'шоколад', 'пицца', 'суши', 'вино', 'торт', 'ужин', 'завтрак', 'еда', 'яблоко', 'клубника', 'мороженое', 'сыр', 'паста', 'хлеб', 'сок', 'ресторан', 'десерт', 'мёд'],
+            ['море', 'океан', 'пляж', 'солнце', 'закат', 'рассвет', 'лес', 'горы', 'небо', 'звёзды', 'луна', 'дождь', 'снег', 'ветер', 'цветок', 'роза', 'парк', 'остров', 'природа', 'волна'],
+            ['дом', 'квартира', 'кровать', 'плед', 'свеча', 'кухня', 'диван', 'окно', 'ключ', 'уют', 'подушка', 'ванна', 'душ', 'зеркало', 'балкон', 'дверь', 'лампа', 'квартира', 'комната'],
+            ['путешествие', 'самолет', 'самолёт', 'поезд', 'машина', 'отпуск', 'билет', 'чемодан', 'отель', 'дорога', 'карта', 'паспорт', 'город', 'страна', 'мост', 'прогулка', 'приключение', 'париж', 'италия', 'петербург'],
+            ['музыка', 'песня', 'кино', 'фильм', 'книга', 'танец', 'театр', 'концерт', 'фото', 'картина', 'гитара', 'наушники', 'игра', 'хобби', 'творчество', 'мечта', 'праздник', 'подарок', 'сюрприз'],
+            ['кот', 'кошка', 'собака', 'щенок', 'котёнок', 'птица', 'бабочка', 'медведь', 'лиса', 'волк', 'животное', 'питомец'],
+            ['день', 'ночь', 'утро', 'вечер', 'время', 'лето', 'зима', 'весна', 'осень', 'год', 'праздник', 'сон', 'будильник'],
+            ['платье', 'рубашка', 'одежда', 'духи', 'аромат', 'украшение', 'браслет', 'серьги', 'часы', 'очки', 'сумка', 'обувь', 'стиль', 'красота']
+        ];
+
+        /**
+         * Нормализация слова (нижний регистр, ё -> е, без лишних пробелов)
+         */
+        function normalizeWord(word) {
+            return word.trim().toLowerCase().replace(/ё/g, 'е').replace(/[^а-яa-z0-9]/g, '');
+        }
+
+        /**
+         * Вычисление биграмм / триграмм (коэффициент Дайса)
+         */
+        function getNgrams(str, n) {
+            const set = new Set();
+            if (str.length < n) {
+                set.add(str);
+                return set;
+            }
+            for (let i = 0; i <= str.length - n; i++) {
+                set.add(str.slice(i, i + n));
+            }
+            return set;
+        }
+
+        function diceSimilarity(a, b, n) {
+            const setA = getNgrams(a, n);
+            const setB = getNgrams(b, n);
+            let intersection = 0;
+            for (const item of setA) {
+                if (setB.has(item)) intersection++;
+            }
+            return (2 * intersection) / (setA.size + setB.size || 1);
+        }
+
+        /**
+         * Умный локальный алгоритм оценки смысловой близости (1–100%)
+         */
+        function calculateSimilarity(rawGuess, rawTarget) {
+            const g = normalizeWord(rawGuess);
+            const t = normalizeWord(rawTarget);
+
+            if (!g || !t) return 1;
+            if (g === t) return 100;
+
+            // Сильное совпадение корней / вхождение подстроки
+            if (t.length >= 3 && (g.includes(t) || t.includes(g))) {
+                return Math.min(96, 86 + Math.round((Math.min(g.length, t.length) / Math.max(g.length, t.length)) * 10));
+            }
+
+            // Лексическая близость (биграммы и триграммы)
+            const biScore = diceSimilarity(g, t, 2);
+            const triScore = diceSimilarity(g, t, 3);
+            let baseScore = (biScore * 0.55 + triScore * 0.45) * 78;
+
+            // Общие буквы
+            const setG = new Set(g.split(''));
+            const setT = new Set(t.split(''));
+            let commonLetters = 0;
+            for (const ch of setG) {
+                if (setT.has(ch)) commonLetters++;
+            }
+            const letterRatio = commonLetters / Math.max(setG.size, setT.size, 1);
+            baseScore += letterRatio * 18;
+
+            // Семантический бонус (если оба слова входят в одну тематическую категорию)
+            let sameCategory = false;
+            for (const cat of SEMANTIC_CATEGORIES) {
+                const normCat = cat.map(normalizeWord);
+                const gInCat = normCat.some(w => w === g || (g.length >= 4 && w.startsWith(g.slice(0, 4))));
+                const tInCat = normCat.some(w => w === t || (t.length >= 4 && w.startsWith(t.slice(0, 4))));
+                if (gInCat && tInCat) {
+                    sameCategory = true;
+                    break;
+                }
+            }
+
+            if (sameCategory) {
+                baseScore = Math.max(baseScore + 34, 52 + Math.round(letterRatio * 18));
+            }
+
+            // Псевдослучайная стабильная поправка ±4%, чтобы разные слова ощущались живо
+            const hash = (g.charCodeAt(0) + t.charCodeAt(0) + g.length * 7) % 9 - 4;
+            let finalPct = Math.round(baseScore + hash);
+
+            return Math.max(5, Math.min(89, finalPct));
+        }
+
+        /**
+         * Получить метку температуры и стили
+         */
+        function getTemperature(pct) {
+            if (pct >= 90) {
+                return { label: 'В яблочко!', bg: 'bg-amber-400/20 text-amber-200 border-amber-400/40', bar: 'from-amber-400 to-rose-500' };
+            } else if (pct >= 65) {
+                return { label: 'Горячо', bg: 'bg-rose-500/20 text-rose-200 border-rose-400/40', bar: 'from-orange-400 to-rose-500' };
+            } else if (pct >= 35) {
+                return { label: 'Тепло', bg: 'bg-amber-500/15 text-amber-200 border-amber-400/30', bar: 'from-yellow-400 to-orange-400' };
+            } else {
+                return { label: 'Холодно', bg: 'bg-sky-500/15 text-sky-200 border-sky-400/30', bar: 'from-sky-400 to-indigo-400' };
+            }
+        }
+
+        /**
+         * Показать/скрыть пароль (загаданное слово)
+         */
+        function togglePasswordVisibility(inputId, eyeId) {
+            const input = document.getElementById(inputId);
+            const isPass = input.type === 'password';
+            input.type = isPass ? 'text' : 'password';
+        }
+
+        /**
+         * Переход с Экрана 1 на Экран 2
+         */
+        function submitMaximWord() {
+            const input = document.getElementById('input-word-maxim');
+            const err = document.getElementById('error-maxim');
+            const val = input.value.trim();
+            if (!val) {
+                err.classList.remove('hidden');
+                input.focus();
+                return;
+            }
+            err.classList.add('hidden');
+            state.secretForVika = val;
+            document.getElementById('screen-setup-maxim').classList.add('hidden');
+            const next = document.getElementById('screen-setup-vika');
+            next.classList.remove('hidden');
+            next.classList.add('animate-fade-in');
+            document.getElementById('input-word-vika').focus();
+        }
+
+        /**
+         * Переход с Экрана 2 на Игровой экран
+         */
+        function submitVikaWord() {
+            const input = document.getElementById('input-word-vika');
+            const err = document.getElementById('error-vika');
+            const val = input.value.trim();
+            if (!val) {
+                err.classList.remove('hidden');
+                input.focus();
+                return;
+            }
+            err.classList.add('hidden');
+            state.secretForMaxim = val;
+            document.getElementById('screen-setup-vika').classList.add('hidden');
+            document.getElementById('screen-game').classList.remove('hidden');
+            renderGameUI();
+        }
+
+        /**
+         * Обновление интерфейса игрового экрана
+         */
+        function renderGameUI() {
+            const isVika = state.currentGuesser === 'vika';
+
+            const turnBadge = document.getElementById('turn-badge');
+            const turnTitle = document.getElementById('turn-title');
+            const turnSubtitle = document.getElementById('turn-subtitle');
+            const guessPrompt = document.getElementById('guess-prompt');
+
+            if (isVika) {
+                turnBadge.textContent = 'Ход Вики';
+                turnBadge.className = 'inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-rose-500/20 border border-rose-400/30 text-xs font-semibold text-rose-200 mb-4';
+                turnTitle.textContent = 'Ответь Вике';
+                turnSubtitle.textContent = 'Выберите «Да» или «Нет» в ответ на вопрос Вики';
+                guessPrompt.textContent = 'Вике ответили «Да»! Введите её догадку о загаданном слове:';
+            } else {
+                turnBadge.textContent = 'Ход Максима';
+                turnBadge.className = 'inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-violet-500/20 border border-violet-400/30 text-xs font-semibold text-violet-200 mb-4';
+                turnTitle.textContent = 'Максиму ответь';
+                turnSubtitle.textContent = 'Выберите «Да» или «Нет» в ответ на вопрос Максима';
+                guessPrompt.textContent = 'Максиму ответили «Да»! Введите его догадку о загаданном слове:';
+            }
+
+            // Сбросить поле догадки
+            document.getElementById('yes-no-controls').classList.remove('hidden');
+            document.getElementById('guess-box').classList.add('hidden');
+            document.getElementById('input-guess').value = '';
+            document.getElementById('error-guess').classList.add('hidden');
+
+            renderAttemptsColumn('vika');
+            renderAttemptsColumn('maxim');
+        }
+
+        /**
+         * Отрисовка столбика попыток игрока (топ-3 лучших слова)
+         */
+        function renderAttemptsColumn(player) {
+            const container = document.getElementById(`attempts-${player}`);
+            const bestLabel = document.getElementById(`best-pct-${player}`);
+            const list = [...state.attempts[player]].sort((a, b) => b.pct - a.pct).slice(0, 3);
+
+            if (list.length === 0) {
+                bestLabel.textContent = '0%';
+                container.innerHTML = '<p class="text-xs text-gray-500 text-center py-4">Пока нет попыток</p>';
+                return;
+            }
+
+            bestLabel.textContent = `Лучшая: ${list[0].pct}%`;
+            const lastWord = state.lastWord[player];
+
+            container.innerHTML = list.map((item, idx) => {
+                const temp = getTemperature(item.pct);
+                const isLatest = lastWord && item.word === lastWord.word && item.pct === lastWord.pct;
+                const medal = idx === 0 ? 'text-amber-300' : 'text-gray-400';
+
+                return `
+                    <div class="rounded-xl bg-white/5 border border-white/10 p-3">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="font-display font-bold text-xs ${medal}">#${idx + 1}</span>
+                                <span class="font-medium text-sm text-white truncate">${escapeHtml(item.word)}</span>
+                            </div>
+                            <span class="font-display font-bold text-sm text-white">${item.pct}%</span>
+                        </div>
+                        <div class="w-full h-1.5 rounded-full bg-black/40 overflow-hidden mb-1.5">
+                            <div class="h-full rounded-full bg-gradient-to-r ${temp.bar} transition-all duration-500" style="width: ${item.pct}%"></div>
+                        </div>
+                        ${isLatest ? `
+                            <div class="flex justify-end">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${temp.bg}">
+                                    ${temp.label}
+                                </span>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[m]);
+        }
+
+        /**
+         * Нажата кнопка «Да»
+         */
+        function handleYes() {
+            document.getElementById('yes-no-controls').classList.add('hidden');
+            document.getElementById('guess-box').classList.remove('hidden');
+            document.getElementById('input-guess').focus();
+        }
+
+        /**
+         * Проверка введённой догадки
+         */
+        function submitGuess() {
+            const input = document.getElementById('input-guess');
+            const err = document.getElementById('error-guess');
+            const guess = input.value.trim();
+
+            if (!guess) {
+                err.classList.remove('hidden');
+                input.focus();
+                return;
+            }
+            err.classList.add('hidden');
+
+            const player = state.currentGuesser;
+            const target = player === 'vika' ? state.secretForVika : state.secretForMaxim;
+            const pct = calculateSimilarity(guess, target);
+
+            const attemptObj = { word: guess, pct };
+            state.attempts[player].push(attemptObj);
+            state.lastWord[player] = attemptObj;
+
+            // Обновляем таблицу сразу
+            renderAttemptsColumn(player);
+
+            if (pct >= 90) {
+                showWinModal(player, target);
+                return;
+            }
+
+            // Переход хода к другому игроку
+            state.currentGuesser = player === 'vika' ? 'maxim' : 'vika';
+            renderGameUI();
+        }
+
+        const WHEEL_SEGMENTS = [
+            { id: 1, label: '1–3 уровень', color: '#6366f1' },
+            { id: 2, label: '4 уровень', color: '#ec4899' },
+            { id: 3, label: '5 уровень', color: '#10b981' },
+            { id: 4, label: 'Настольные игры', color: '#f59e0b' },
+            { id: 5, label: 'Действие + 7–9', color: '#06b6d4' }
+        ];
+
+        const wheelState = {
+            rotation: 0,
+            spinning: false,
+            coinFlipping: false,
+            selectedGame: null,
+            winner: 'maxim'
+        };
+
+        function drawWheel() {
+            const canvas = document.getElementById('wheel-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+            const r = cx - 6;
+            const arc = (Math.PI * 2) / WHEEL_SEGMENTS.length;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            WHEEL_SEGMENTS.forEach((seg, i) => {
+                const start = i * arc - Math.PI / 2;
+                const end = start + arc;
+
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.arc(cx, cy, r, start, end);
+                ctx.closePath();
+                ctx.fillStyle = seg.color;
+                ctx.fill();
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+                ctx.stroke();
+
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(start + arc / 2);
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 17px Montserrat, sans-serif';
+                ctx.fillText(seg.label, r - 22, 7);
+                ctx.restore();
+            });
+        }
+
+        /**
+         * Нажата кнопка «Нет» — открываем колесо из 4 секторов
+         */
+        async function handleNo() {
+            if (!questionsLoaded) {
+                await loadQuestions();
+            }
+
+            wheelState.spinning = false;
+            wheelState.coinFlipping = false;
+            wheelState.selectedGame = null;
+            wheelState.winner = 'maxim';
+
+            document.getElementById('btn-spin-wheel').disabled = false;
+            document.getElementById('btn-flip-coin').disabled = false;
+            document.getElementById('coin-face').textContent = '?';
+            document.getElementById('coin-result-text').textContent = 'Орёл — задания БС, решка — настольные игры';
+
+            document.getElementById('wheel-stage').classList.remove('hidden');
+            document.getElementById('coin-stage').classList.add('hidden');
+            document.getElementById('board-games-stage').classList.add('hidden');
+            document.getElementById('sector5-stage').classList.add('hidden');
+            document.getElementById('sector5-stage').classList.add('hidden');
+            document.getElementById('result-card-stage').classList.add('hidden');
+
+            drawWheel();
+
+            const modal = document.getElementById('modal-wheel');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function spinWheel() {
+            if (wheelState.spinning) return;
+            wheelState.spinning = true;
+            document.getElementById('btn-spin-wheel').disabled = true;
+
+            const segCount = WHEEL_SEGMENTS.length;
+            const segDeg = 360 / segCount;
+            const targetIndex = Math.floor(Math.random() * segCount);
+
+            // Вычисляем угол так, чтобы центр targetIndex оказался под верхним указателем (0 deg)
+            const segmentCenter = targetIndex * segDeg + segDeg / 2;
+            const desiredMod = (360 - segmentCenter) % 360;
+            const currentMod = wheelState.rotation % 360;
+            const delta = (desiredMod - currentMod + 360) % 360;
+            const extraSpins = 5 * 360;
+
+            wheelState.rotation += extraSpins + delta;
+            const canvas = document.getElementById('wheel-canvas');
+            canvas.style.transform = `rotate(${wheelState.rotation}deg)`;
+
+            setTimeout(() => {
+                wheelState.spinning = false;
+                handleWheelResult(WHEEL_SEGMENTS[targetIndex].id);
+            }, 3250);
+        }
+
+        function handleWheelResult(sectorId) {
+            const player = state.currentGuesser;
+
+            if (sectorId === 4) {
+                document.getElementById('wheel-stage').classList.add('hidden');
+                document.getElementById('coin-stage').classList.remove('hidden');
+                return;
+            }
+
+            let level = 1;
+            let levelLabel = 'Уровень 1–3';
+            let badgeClass = 'bg-indigo-500/25 text-indigo-200 border border-indigo-400/40';
+            let forLabel = player === 'vika' ? 'Вопрос для Вики и Максима' : 'Вопрос для Максима и Вики';
+
+            if (sectorId === 1) {
+                const pool = [1, 2, 3].filter(l => (QUESTIONS[l] || []).length > 0);
+                level = pool.length ? pool[Math.floor(Math.random() * pool.length)] : 1;
+                levelLabel = `Сектор 1 • Уровень ${level}`;
+                badgeClass = 'bg-indigo-500/25 text-indigo-200 border border-indigo-400/40';
+            } else if (sectorId === 2) {
+                level = 4;
+                levelLabel = 'Сектор 2 • Уровень 4';
+                badgeClass = 'bg-amber-500/25 text-amber-200 border border-amber-400/40';
+                forLabel = 'Кто больше...';
+            } else if (sectorId === 3) {
+                level = 5;
+                levelLabel = 'Сектор 3 • Уровень 5';
+                badgeClass = 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/40';
+                forLabel = player === 'vika' ? 'Задание для Вики' : 'Задание для Максима';
+            } else if (sectorId === 5) {
+                openSector5Stage(player);
+                return;
+            }
+
+            showResultCard(levelLabel, badgeClass, forLabel, getUniqueQuestion(level));
+        }
+
+        function openSector5Stage() {
+            document.getElementById('wheel-stage').classList.add('hidden');
+            document.getElementById('coin-stage').classList.add('hidden');
+            document.getElementById('board-games-stage').classList.add('hidden');
+            document.getElementById('result-card-stage').classList.add('hidden');
+            document.getElementById('sector5-stage').classList.remove('hidden');
+        }
+
+        function getCombinedWords789() {
+            const pool = [
+                ...(QUESTIONS[7] || []),
+                ...(QUESTIONS[8] || []),
+                ...(QUESTIONS[9] || [])
+            ];
+            const available = pool.filter(w => !state.usedQuestions.has(w));
+            if (available.length > 0) {
+                const picked = available[Math.floor(Math.random() * available.length)];
+                state.usedQuestions.add(picked);
+                return picked;
+            }
+            if (pool.length > 0) {
+                return pool[Math.floor(Math.random() * pool.length)];
+            }
+            return getUniqueQuestion(9);
+        }
+
+        function chooseSector5Mode(mode) {
+            const player = state.currentGuesser;
+            const who = player === 'vika' ? 'Вики' : 'Максима';
+            const word = getCombinedWords789();
+
+            if (mode === 'draw') {
+                showResultCard(
+                    'Сектор 5 • Рисовать (7+8+9)',
+                    'bg-cyan-500/25 text-cyan-200 border border-cyan-400/40',
+                    `Нарисуй слово для ${who}`,
+                    word
+                );
+            } else {
+                showResultCard(
+                    'Сектор 5 • Изображать (7+8+9)',
+                    'bg-fuchsia-500/25 text-fuchsia-200 border border-fuchsia-400/40',
+                    `Изобрази слово для ${who}`,
+                    word
+                );
+            }
+        }
+
+        function flipCoin() {
+            if (wheelState.coinFlipping) return;
+            wheelState.coinFlipping = true;
+            document.getElementById('btn-flip-coin').disabled = true;
+
+            const coin = document.getElementById('coin-visual');
+            coin.classList.remove('coin-flip');
+            void coin.offsetWidth;
+            coin.classList.add('coin-flip');
+
+            const isEagle = Math.random() < 0.5;
+
+            setTimeout(() => {
+                wheelState.coinFlipping = false;
+                if (isEagle) {
+                    document.getElementById('coin-face').textContent = 'ОРЁЛ';
+                    document.getElementById('coin-result-text').textContent = 'Выпал орёл — открываем задания БС!';
+                    setTimeout(() => {
+                        const qText = getUniqueQuestion(6);
+                        showResultCard(
+                            'Орёл • Бравл Старс',
+                            'bg-fuchsia-500/25 text-fuchsia-200 border border-fuchsia-400/40',
+                            'Челлендж в Brawl Stars для вас двоих',
+                            qText
+                        );
+                    }, 550);
+                } else {
+                    document.getElementById('coin-face').textContent = 'РЕШКА';
+                    document.getElementById('coin-result-text').textContent = 'Выпала решка — выбирайте настольную игру!';
+                    setTimeout(() => {
+                        document.getElementById('coin-stage').classList.add('hidden');
+                        document.getElementById('board-games-stage').classList.remove('hidden');
+                        updateBoardSummary();
+                    }, 550);
+                }
+            }, 1150);
+        }
+
+        function selectBoardGame(gameName) {
+            wheelState.selectedGame = gameName;
+            const err = document.getElementById('board-error');
+            if (err) err.classList.add('hidden');
+            document.querySelectorAll('.board-game-btn').forEach(btn => {
+                btn.classList.remove('ring-2', 'ring-amber-300', 'bg-amber-500/20');
+            });
+            const map = { 'Карты': 'game-btn-cards', 'Домино': 'game-btn-domino', 'Шахматы': 'game-btn-chess' };
+            const activeBtn = document.getElementById(map[gameName]);
+            if (activeBtn) {
+                activeBtn.classList.add('ring-2', 'ring-amber-300', 'bg-amber-500/20');
+            }
+            updateBoardSummary();
+        }
+
+        function getSecretWordForWinner(winnerKey) {
+            // Победитель настольной игры получает подсказку к слову соперника (которое сам победитель отгадывает)
+            return winnerKey === 'vika' ? state.secretForVika : state.secretForMaxim;
+        }
+
+        function claimBoardReward() {
+            const game = wheelState.selectedGame;
+            if (!game) {
+                const err = document.getElementById('board-error');
+                if (err) err.classList.remove('hidden');
+                return;
+            }
+
+            const winnerKey = wheelState.winner;
+            const winnerName = winnerKey === 'vika' ? 'Вика' : 'Максим';
+            const secretWord = (getSecretWordForWinner(winnerKey) || '').trim();
+            const cleanWord = secretWord.replace(/[^а-яa-zёЁ-]/gi, '');
+
+            if (game === 'Карты') {
+                const pool = [...(QUESTIONS[2] || []), ...(QUESTIONS[3] || [])];
+                const available = pool.filter(q => !state.usedQuestions.has(q));
+                let questionText;
+                if (available.length > 0) {
+                    questionText = available[Math.floor(Math.random() * available.length)];
+                    state.usedQuestions.add(questionText);
+                } else {
+                    questionText = getUniqueQuestion(3);
+                }
+                showResultCard(
+                    `Награда • Карты (${winnerName})`,
+                    'bg-amber-500/25 text-amber-200 border border-amber-400/40',
+                    `Расширенный вопрос для ${winnerName}`,
+                    questionText
+                );
+                return;
+            }
+
+            if (game === 'Домино') {
+                const len = cleanWord.length;
+                const rewardText = len > 0
+                    ? `Количество букв в загаданном для ${winnerName} слове: ${len}.`
+                    : 'Загаданное слово не найдено — проверьте ввод на старте игры.';
+                showResultCard(
+                    `Награда • Домино (${winnerName})`,
+                    'bg-emerald-500/25 text-emerald-200 border border-emerald-400/40',
+                    `Подсказка для ${winnerName}`,
+                    rewardText
+                );
+                return;
+            }
+
+            if (game === 'Шахматы') {
+                const firstLetter = cleanWord ? cleanWord[0].toUpperCase() : '?';
+                const lastLetter = cleanWord ? cleanWord[cleanWord.length - 1].toUpperCase() : '?';
+                const rewardText = cleanWord
+                    ? `Первая буква: «${firstLetter}», последняя буква: «${lastLetter}» (в слове для ${winnerName}).`
+                    : 'Загаданное слово не найдено — проверьте ввод на старте игры.';
+                showResultCard(
+                    `Награда • Шахматы (${winnerName})`,
+                    'bg-violet-500/25 text-violet-200 border border-violet-400/40',
+                    `Подсказка для ${winnerName}`,
+                    rewardText
+                );
+            }
+        }
+
+        function setBoardWinner(winnerKey) {
+            wheelState.winner = winnerKey;
+            const maximBtn = document.getElementById('winner-maxim');
+            const vikaBtn = document.getElementById('winner-vika');
+
+            if (winnerKey === 'maxim') {
+                maximBtn.className = 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-display font-bold transition bg-violet-600 text-white';
+                vikaBtn.className = 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-display font-bold transition text-gray-300 hover:text-white';
+            } else {
+                vikaBtn.className = 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-display font-bold transition bg-rose-600 text-white';
+                maximBtn.className = 'px-4 py-1.5 rounded-lg text-xs sm:text-sm font-display font-bold transition text-gray-300 hover:text-white';
+            }
+            updateBoardSummary();
+        }
+
+        function updateBoardSummary() {
+            const gameLabel = wheelState.selectedGame || 'Игра не выбрана';
+            const winnerLabel = wheelState.winner === 'vika' ? 'Вика' : 'Максим';
+            document.getElementById('board-summary').textContent = `${gameLabel} • Победитель: ${winnerLabel}`;
+        }
+
+        function showResultCard(levelLabel, badgeClass, forLabel, text) {
+            document.getElementById('wheel-stage').classList.add('hidden');
+            document.getElementById('coin-stage').classList.add('hidden');
+            document.getElementById('board-games-stage').classList.add('hidden');
+
+            const badge = document.getElementById('question-level-badge');
+            badge.textContent = levelLabel;
+            badge.className = `inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${badgeClass}`;
+
+            document.getElementById('question-for-label').textContent = forLabel;
+            document.getElementById('question-text').textContent = text;
+            document.getElementById('result-card-stage').classList.remove('hidden');
+        }
+
+        /**
+         * Выбор неповторяющегося вопроса (с откатом на другие уровни, если текущий исчерпан)
+         */
+        function getUniqueQuestion(preferredLevel) {
+            const order = [preferredLevel, ...[9, 8, 7, 6, 5, 4, 3, 2, 1].filter(l => l !== preferredLevel)];
+            for (const lvl of order) {
+                const list = QUESTIONS[lvl] || [];
+                const available = list.filter(q => !state.usedQuestions.has(q));
+                if (available.length > 0) {
+                    const picked = available[Math.floor(Math.random() * available.length)];
+                    state.usedQuestions.add(picked);
+                    return picked;
+                }
+            }
+            const hasAny = [1, 2, 3, 4, 5, 6, 7, 8, 9].some(lvl => (QUESTIONS[lvl] || []).length > 0);
+            if (!hasAny) {
+                return "Не удалось загрузить вопросы из файла questions.json. Убедитесь, что файл лежит рядом с HTML и страница открыта через локальный сервер (например, Live Server или python -m http.server).";
+            }
+            // Если вообще все вопросы использованы — сбрасываем историю
+            state.usedQuestions.clear();
+            const fallbackList = QUESTIONS[preferredLevel]?.length ? QUESTIONS[preferredLevel] : ([1,2,3,4,5,6,7,8,9].map(l => QUESTIONS[l]).find(arr => arr && arr.length) || []);
+            const fallback = fallbackList[0];
+            state.usedQuestions.add(fallback);
+            return fallback;
+        }
+
+        /**
+         * Закрытие окна колеса и передача хода
+         */
+        function closeWheelModal() {
+            const modal = document.getElementById('modal-wheel');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+
+            state.currentGuesser = state.currentGuesser === 'vika' ? 'maxim' : 'vika';
+            renderGameUI();
+        }
+
+        /**
+         * Показ окна победы («Желание»)
+         */
+        function showWinModal(winnerKey, word) {
+            const winnerName = winnerKey === 'vika' ? 'Вика' : 'Максим';
+            const verb = winnerKey === 'vika' ? 'отгадала' : 'отгадал';
+
+            document.getElementById('win-title').textContent = `Поздравляем, ${winnerName}!`;
+            document.getElementById('win-word').textContent = `${winnerName} ${verb} слово «${word}»!`;
+            document.getElementById('win-desire').textContent = `${winnerName} может загадать желание сопернику!`;
+
+            const modal = document.getElementById('modal-win');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            launchConfetti();
+        }
+
+        /**
+         * Праздничное конфетти при победе
+         */
+        function launchConfetti() {
+            const colors = ['#f43f5e', '#a855f7', '#fbbf24', '#38bdf8', '#34d399'];
+            for (let i = 0; i < 45; i++) {
+                const piece = document.createElement('div');
+                piece.className = 'confetti-piece';
+                piece.style.left = Math.random() * 100 + 'vw';
+                piece.style.backgroundColor = colors[i % colors.length];
+                piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+                piece.style.animationDuration = (2.4 + Math.random() * 2.2) + 's';
+                piece.style.animationDelay = (Math.random() * 0.6) + 's';
+                document.body.appendChild(piece);
+                setTimeout(() => piece.remove(), 5000);
+            }
+        }
+
+        /**
+         * Переход с главного экрана к загадыванию слов
+         */
+        function startGameFromHome() {
+            document.getElementById('screen-home').classList.add('hidden');
+            const setup = document.getElementById('screen-setup-maxim');
+            setup.classList.remove('hidden');
+            setup.classList.add('animate-fade-in');
+            document.getElementById('input-word-maxim').focus();
+        }
+
+        /**
+         * Полный сброс игры для новой партии
+         */
+        function resetGame() {
+            state.secretForVika = '';
+            state.secretForMaxim = '';
+            state.currentGuesser = 'vika';
+            state.attempts = { vika: [], maxim: [] };
+            state.lastWord = { vika: null, maxim: null };
+            state.usedQuestions.clear();
+
+            document.getElementById('input-word-maxim').value = '';
+            document.getElementById('input-word-vika').value = '';
+            document.getElementById('input-word-maxim').type = 'password';
+            document.getElementById('input-word-vika').type = 'password';
+
+            document.getElementById('modal-win').classList.add('hidden');
+            document.getElementById('modal-win').classList.remove('flex');
+            document.getElementById('screen-game').classList.add('hidden');
+            document.getElementById('screen-setup-vika').classList.add('hidden');
+            document.getElementById('screen-setup-maxim').classList.add('hidden');
+            document.getElementById('screen-home').classList.remove('hidden');
+        }
+
+
+        const playerNames = {
+            vika: localStorage.getItem('playerNameVika') || 'Вика',
+            maxim: localStorage.getItem('playerNameMaxim') || 'Максим'
+        };
+
+        let activeRoomCode = localStorage.getItem('roomCode') || '';
+
+        function applyPlayerNamesToUI() {
+            const vikaOpt = document.getElementById('room-role-option-vika');
+            const maximOpt = document.getElementById('room-role-option-maxim');
+            if (vikaOpt) vikaOpt.textContent = playerNames.vika;
+            if (maximOpt) maximOpt.textContent = playerNames.maxim;
+
+            const setupMaxTitle = document.querySelector('#screen-setup-maxim h2');
+            const setupVikaTitle = document.querySelector('#screen-setup-vika h2');
+            if (setupMaxTitle) setupMaxTitle.textContent = `${playerNames.maxim}, загадай слово для ${playerNames.vika}`;
+            if (setupVikaTitle) setupVikaTitle.textContent = `${playerNames.vika}, загадай слово для ${playerNames.maxim}`;
+
+            const vikaColLabel = document.querySelector('#attempts-vika')?.closest('.glass-inner')?.querySelector('.font-display');
+            const maximColLabel = document.querySelector('#attempts-maxim')?.closest('.glass-inner')?.querySelector('.font-display');
+            if (vikaColLabel) vikaColLabel.textContent = playerNames.vika;
+            if (maximColLabel) maximColLabel.textContent = playerNames.maxim;
+        }
+
+        function openPlayersModal() {
+            document.getElementById('player-name-vika').value = playerNames.vika;
+            document.getElementById('player-name-maxim').value = playerNames.maxim;
+            const modal = document.getElementById('modal-players');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closePlayersModal() {
+            const modal = document.getElementById('modal-players');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function savePlayersNames() {
+            const v = document.getElementById('player-name-vika').value.trim() || 'Вика';
+            const m = document.getElementById('player-name-maxim').value.trim() || 'Максим';
+            playerNames.vika = v;
+            playerNames.maxim = m;
+            localStorage.setItem('playerNameVika', v);
+            localStorage.setItem('playerNameMaxim', m);
+            applyPlayerNamesToUI();
+            closePlayersModal();
+        }
+
+        function openRoomModal() {
+            document.getElementById('room-code-input').value = activeRoomCode;
+            document.getElementById('room-error').classList.add('hidden');
+            const note = document.getElementById('room-status-note');
+            if (activeRoomCode) {
+                note.textContent = `Текущая комната: ${activeRoomCode}`;
+                note.classList.remove('hidden');
+            } else {
+                note.classList.add('hidden');
+            }
+            const modal = document.getElementById('modal-room');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeRoomModal() {
+            const modal = document.getElementById('modal-room');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function createRoomWithCode() {
+            const input = document.getElementById('room-code-input');
+            const err = document.getElementById('room-error');
+            const note = document.getElementById('room-status-note');
+            const code = input.value.trim().toUpperCase();
+            if (!code) {
+                err.classList.remove('hidden');
+                input.focus();
+                return;
+            }
+            err.classList.add('hidden');
+            activeRoomCode = code;
+            localStorage.setItem('roomCode', code);
+
+            const role = document.getElementById('room-role-select').value;
+            if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+                const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+                try {
+                    const ws = new WebSocket(`${proto}//${window.location.host}`);
+                    ws.onopen = () => {
+                        ws.send(JSON.stringify({ type: 'join', code, role }));
+                        note.textContent = `Комната ${code} создана и подключена (${role === 'vika' ? playerNames.vika : playerNames.maxim}).`;
+                        note.classList.remove('hidden');
+                    };
+                    ws.onerror = () => {
+                        note.textContent = `Комната ${code} сохранена локально (сервер WebSocket не запущен).`;
+                        note.classList.remove('hidden');
+                    };
+                } catch (_) {
+                    note.textContent = `Комната ${code} сохранена локально.`;
+                    note.classList.remove('hidden');
+                }
+            } else {
+                note.textContent = `Комната ${code} сохранена локально.`;
+                note.classList.remove('hidden');
+            }
+        }
+
+        applyPlayerNamesToUI();
+
+        // Поддержка нажатия Enter в полях ввода
+        document.getElementById('input-word-maxim').addEventListener('keydown', e => {
+            if (e.key === 'Enter') submitMaximWord();
+        });
+        document.getElementById('input-word-vika').addEventListener('keydown', e => {
+            if (e.key === 'Enter') submitVikaWord();
+        });
+        document.getElementById('input-guess').addEventListener('keydown', e => {
+            if (e.key === 'Enter') submitGuess();
+        });
+    </script>
+</body>
+</html>
